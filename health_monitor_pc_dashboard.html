@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HealthWatch - Premium Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+    <style>
+        :root {
+            --primary: #4F46E5;
+            --primary-light: #EEF2FF;
+            --primary-hover: #4338CA;
+            --danger: #EF4444;
+            --danger-light: #FEF2F2;
+            --success: #10B981;
+            --success-light: #ECFDF5;
+            --warning: #F59E0B;
+            --warning-light: #FFFBEB;
+            --bg-body: #F3F4F6;
+            --bg-surface: #FFFFFF;
+            --text-primary: #111827;
+            --text-secondary: #6B7280;
+            --text-tertiary: #9CA3AF;
+            --border-color: #E5E7EB;
+            --radius-lg: 24px;
+            --radius-md: 16px;
+            --radius-sm: 8px;
+            --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            --shadow-hover: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Outfit', sans-serif; background: var(--bg-body); color: var(--text-primary); height: 100vh; overflow: hidden; display: flex; }
+        
+        /* Layout */
+        .sidebar { width: 260px; background: var(--bg-surface); display: flex; flex-direction: column; border-right: 1px solid var(--border-color); z-index: 10; transition: var(--transition); }
+        .main-content { flex: 1; height: 100vh; overflow-y: auto; padding: 32px 40px; background: linear-gradient(135deg, #f3f4f6 0%, #e5e7eb 100%); }
+
+        /* Sidebar Elements */
+        .brand { padding: 32px 24px; display: flex; align-items: center; gap: 12px; font-size: 20px; font-weight: 700; color: var(--primary); letter-spacing: -0.5px; }
+        .brand-icon { width: 32px; height: 32px; background: linear-gradient(135deg, var(--primary) 0%, #818CF8 100%); border-radius: 10px; display: flex; align-items: center; justify-content: center; color: white; box-shadow: 0 4px 10px rgba(79, 70, 229, 0.3); position: relative; }
+        .brand-icon::after { content: ''; position: absolute; width: 10px; height: 10px; background: #EF4444; border-radius: 50%; top: -2px; right: -2px; border: 2px solid white; animation: pulse 2s infinite; }
+        
+        .nav-group { margin-bottom: 24px; }
+        .nav-label { padding: 0 24px; font-size: 11px; font-weight: 600; text-transform: uppercase; color: var(--text-tertiary); letter-spacing: 1px; margin-bottom: 8px; }
+        .nav-item { margin: 4px 16px; padding: 12px 16px; display: flex; align-items: center; gap: 12px; color: var(--text-secondary); font-weight: 500; font-size: 15px; border-radius: var(--radius-sm); cursor: pointer; transition: var(--transition); }
+        .nav-item:hover { background: var(--bg-body); color: var(--text-primary); transform: translateX(4px); }
+        .nav-item.active { background: var(--primary-light); color: var(--primary); font-weight: 600; }
+        .nav-item svg { width: 20px; height: 20px; opacity: 0.7; transition: var(--transition); }
+        .nav-item.active svg { opacity: 1; stroke-width: 2; }
+        .nav-item:hover svg { opacity: 1; transform: scale(1.1); }
+
+        .user-profile { margin-top: auto; padding: 24px; border-top: 1px solid var(--border-color); display: flex; align-items: center; gap: 16px; cursor: pointer; transition: var(--transition); }
+        .user-profile:hover { background: var(--bg-body); }
+        .avatar { width: 44px; height: 44px; border-radius: 50%; background: linear-gradient(135deg, #10B981 0%, #34D399 100%); display: flex; align-items: center; justify-content: center; color: white; font-weight: 600; font-size: 16px; box-shadow: 0 4px 10px rgba(16, 185, 129, 0.3); }
+        .user-info { display: flex; flex-direction: column; }
+        .user-name { font-weight: 600; font-size: 15px; color: var(--text-primary); }
+        .user-role { font-size: 12px; color: var(--text-secondary); }
+
+        /* Topbar */
+        .topbar { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 32px; animation: slideDown 0.5s ease-out; }
+        .page-title { font-size: 32px; font-weight: 700; color: var(--text-primary); letter-spacing: -1px; margin-bottom: 4px; }
+        .page-subtitle { font-size: 14px; color: var(--text-secondary); display: flex; align-items: center; gap: 8px; }
+        .sync-dot { width: 6px; height: 6px; background: var(--success); border-radius: 50%; display: inline-block; }
+        
+        .actions { display: flex; gap: 12px; }
+        .btn { padding: 10px 20px; border-radius: var(--radius-sm); font-family: inherit; font-weight: 600; font-size: 14px; cursor: pointer; transition: var(--transition); display: flex; align-items: center; gap: 8px; border: none; outline: none; }
+        .btn-outline { background: var(--bg-surface); color: var(--text-primary); border: 1px solid var(--border-color); box-shadow: var(--shadow-sm); }
+        .btn-outline:hover { background: var(--bg-body); box-shadow: var(--shadow-md); transform: translateY(-1px); }
+        .btn-primary { background: var(--primary); color: white; box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3); }
+        .btn-primary:hover { background: var(--primary-hover); box-shadow: 0 6px 16px rgba(79, 70, 229, 0.4); transform: translateY(-2px); }
+
+        /* KPI Grid */
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 24px; margin-bottom: 32px; }
+        .kpi-card { background: var(--bg-surface); padding: 24px; border-radius: var(--radius-lg); box-shadow: var(--shadow-md); transition: var(--transition); position: relative; overflow: hidden; border: 1px solid rgba(255,255,255,0.8); animation: fadeIn 0.6s ease-out backwards; }
+        .kpi-card:nth-child(1) { animation-delay: 0.1s; }
+        .kpi-card:nth-child(2) { animation-delay: 0.2s; }
+        .kpi-card:nth-child(3) { animation-delay: 0.3s; }
+        .kpi-card:nth-child(4) { animation-delay: 0.4s; }
+        .kpi-card:hover { transform: translateY(-6px); box-shadow: var(--shadow-hover); border-color: var(--border-color); }
+        
+        .kpi-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+        .kpi-title { font-size: 14px; font-weight: 600; color: var(--text-secondary); }
+        .kpi-icon-wrapper { width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center; }
+        .kpi-card.hr .kpi-icon-wrapper { background: var(--danger-light); color: var(--danger); }
+        .kpi-card.bp .kpi-icon-wrapper { background: var(--primary-light); color: var(--primary); }
+        .kpi-card.sp .kpi-icon-wrapper { background: var(--success-light); color: var(--success); }
+        .kpi-card.temp .kpi-icon-wrapper { background: var(--warning-light); color: var(--warning); }
+        
+        .kpi-value-container { display: flex; align-items: baseline; gap: 8px; }
+        .kpi-value { font-size: 36px; font-weight: 700; color: var(--text-primary); letter-spacing: -1px; }
+        .kpi-unit { font-size: 16px; font-weight: 500; color: var(--text-tertiary); }
+        .kpi-status { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; margin-top: 12px; }
+        .kpi-status.good { background: var(--success-light); color: var(--success); }
+        .kpi-status.warn { background: var(--warning-light); color: var(--warning); }
+        .kpi-status.alert { background: var(--danger-light); color: var(--danger); }
+        .trend-icon { width: 14px; height: 14px; }
+
+        /* Dashboard Grid */
+        .dashboard-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 24px; margin-bottom: 32px; }
+        @media (max-width: 1200px) { .dashboard-grid { grid-template-columns: 1fr; } }
+        
+        .panel { background: var(--bg-surface); border-radius: var(--radius-lg); padding: 24px; box-shadow: var(--shadow-md); border: 1px solid rgba(255,255,255,0.8); animation: fadeIn 0.8s ease-out backwards; animation-delay: 0.5s; transition: var(--transition); }
+        .panel:hover { box-shadow: var(--shadow-lg); }
+        .panel-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+        .panel-title { font-size: 18px; font-weight: 700; color: var(--text-primary); }
+        .panel-subtitle { font-size: 13px; color: var(--text-secondary); margin-top: 4px; }
+        
+        /* Table */
+        .table-container { overflow-x: auto; }
+        table { width: 100%; border-collapse: separate; border-spacing: 0; }
+        th { text-align: left; padding: 12px 16px; font-size: 12px; font-weight: 600; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid var(--border-color); }
+        td { padding: 16px; font-size: 14px; font-weight: 500; color: var(--text-primary); border-bottom: 1px solid var(--border-color); transition: var(--transition); }
+        tr:hover td { background: var(--bg-body); cursor: pointer; }
+        tr:last-child td { border-bottom: none; }
+        
+        .badge { padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; }
+        .badge.normal { background: var(--success-light); color: var(--success); }
+        .badge.review { background: var(--warning-light); color: var(--warning); }
+        .badge.alert { background: var(--danger-light); color: var(--danger); }
+
+        /* Medications list */
+        .med-list { display: flex; flex-direction: column; gap: 12px; }
+        .med-item { display: flex; align-items: center; justify-content: space-between; padding: 16px; border-radius: var(--radius-md); border: 1px solid var(--border-color); transition: var(--transition); cursor: pointer; }
+        .med-item:hover { background: var(--bg-body); transform: scale(1.02); }
+        .med-item.done { background: var(--success-light); border-color: transparent; }
+        
+        .med-info { display: flex; align-items: center; gap: 16px; }
+        .checkbox { width: 24px; height: 24px; border-radius: 8px; border: 2px solid var(--text-tertiary); display: flex; align-items: center; justify-content: center; transition: var(--transition); }
+        .med-item.done .checkbox { background: var(--success); border-color: var(--success); }
+        .check-icon { color: white; width: 16px; height: 16px; opacity: 0; transform: scale(0.5); transition: var(--transition); }
+        .med-item.done .check-icon { opacity: 1; transform: scale(1); }
+        
+        .med-details { display: flex; flex-direction: column; }
+        .med-name { font-weight: 600; font-size: 15px; color: var(--text-primary); transition: var(--transition); }
+        .med-item.done .med-name { color: var(--success); text-decoration: line-through; opacity: 0.8; }
+        .med-dosage { font-size: 12px; color: var(--text-secondary); }
+        .med-time { font-size: 13px; font-weight: 600; padding: 4px 10px; background: var(--bg-body); border-radius: 8px; color: var(--text-secondary); }
+        .med-item.done .med-time { background: transparent; color: var(--success); opacity: 0.8; }
+
+        /* Alerts List */
+        .alerts-list { display: flex; flex-direction: column; gap: 16px; }
+        .alert-item { display: flex; gap: 16px; padding: 16px; border-radius: var(--radius-md); background: var(--bg-surface); border: 1px solid var(--border-color); border-left: 4px solid var(--border-color); transition: var(--transition); cursor: pointer; }
+        .alert-item:hover { transform: translateX(4px); box-shadow: var(--shadow-sm); }
+        .alert-item.high { border-left-color: var(--danger); }
+        .alert-item.medium { border-left-color: var(--warning); }
+        .alert-item.low { border-left-color: var(--success); }
+        
+        .alert-icon { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+        .alert-item.high .alert-icon { background: var(--danger-light); color: var(--danger); }
+        .alert-item.medium .alert-icon { background: var(--warning-light); color: var(--warning); }
+        .alert-item.low .alert-icon { background: var(--success-light); color: var(--success); }
+        
+        .alert-content { display: flex; flex-direction: column; gap: 4px; }
+        .alert-msg { font-size: 14px; font-weight: 500; color: var(--text-primary); }
+        .alert-time { font-size: 12px; color: var(--text-secondary); }
+
+        /* Modal */
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(17, 24, 39, 0.4); backdrop-filter: blur(4px); z-index: 100; display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: var(--transition); }
+        .modal-overlay.active { opacity: 1; pointer-events: all; }
+        .modal { background: var(--bg-surface); width: 100%; max-width: 480px; border-radius: var(--radius-lg); padding: 32px; box-shadow: var(--shadow-hover); transform: translateY(20px) scale(0.95); transition: var(--transition); }
+        .modal-overlay.active .modal { transform: translateY(0) scale(1); }
+        
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+        .modal-title { font-size: 20px; font-weight: 700; color: var(--text-primary); }
+        .close-btn { background: none; border: none; color: var(--text-secondary); cursor: pointer; border-radius: 50%; padding: 4px; transition: var(--transition); }
+        .close-btn:hover { background: var(--bg-body); color: var(--text-primary); }
+        
+        .form-group { margin-bottom: 20px; }
+        .form-label { display: block; font-size: 13px; font-weight: 600; color: var(--text-secondary); margin-bottom: 8px; }
+        .form-input { width: 100%; padding: 12px 16px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); font-family: inherit; font-size: 15px; transition: var(--transition); outline: none; }
+        .form-input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-light); }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        .modal-footer { display: flex; justify-content: flex-end; gap: 12px; margin-top: 32px; }
+
+        /* Toast Notification */
+        .toast-container { position: fixed; bottom: 24px; right: 24px; z-index: 1000; display: flex; flex-direction: column; gap: 12px; }
+        .toast { background: var(--bg-surface); color: var(--text-primary); padding: 16px 20px; border-radius: var(--radius-md); box-shadow: var(--shadow-lg); display: flex; align-items: center; gap: 12px; transform: translateX(120%); transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); min-width: 300px; border-left: 4px solid var(--success); }
+        .toast.show { transform: translateX(0); }
+        .toast-icon { width: 24px; height: 24px; border-radius: 50%; background: var(--success-light); color: var(--success); display: flex; align-items: center; justify-content: center; }
+        .toast-content { flex: 1; }
+        .toast-title { font-weight: 600; font-size: 14px; margin-bottom: 2px; }
+        .toast-desc { font-size: 12px; color: var(--text-secondary); }
+
+        /* Animations */
+        @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); } 70% { box-shadow: 0 0 0 6px rgba(239, 68, 68, 0); } 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); } }
+        @keyframes slideDown { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+
+        /* Dropdown Menu */
+        .user-profile { position: relative; }
+        .dropdown-menu { position: absolute; bottom: 100%; left: 24px; right: 24px; margin-bottom: 8px; background: var(--bg-surface); border-radius: var(--radius-md); box-shadow: var(--shadow-lg); border: 1px solid var(--border-color); opacity: 0; pointer-events: none; transform: translateY(10px); transition: var(--transition); z-index: 50; overflow: hidden; }
+        .dropdown-menu.active { opacity: 1; pointer-events: all; transform: translateY(0); }
+        .dropdown-item { padding: 12px 16px; display: flex; align-items: center; gap: 12px; font-size: 14px; font-weight: 500; color: var(--text-primary); cursor: pointer; transition: var(--transition); }
+        .dropdown-item:hover { background: var(--bg-body); color: var(--primary); }
+        .dropdown-item svg { width: 18px; height: 18px; color: var(--text-secondary); }
+        .dropdown-item:hover svg { color: var(--primary); }
+        .dropdown-divider { height: 1px; background: var(--border-color); margin: 4px 0; }
+        .dropdown-item.text-danger { color: var(--danger); }
+        .dropdown-item.text-danger svg { color: var(--danger); }
+        .dropdown-item.text-danger:hover { background: var(--danger-light); color: var(--danger); }
+
+    </style>
+</head>
+<body>
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+            </div>
+            HealthWatch
+        </div>
+        
+        <div class="nav-group">
+            <div class="nav-label">Overview</div>
+            <div class="nav-item active" onclick="setActiveNav(this)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+                Dashboard
+            </div>
+            <div class="nav-item" onclick="setActiveNav(this)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                Vitals History
+            </div>
+            <div class="nav-item" onclick="setActiveNav(this)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="10" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4"/><line x1="8" y1="16" x2="8" y2="16"/><line x1="16" y1="16" x2="16" y2="16"/></svg>
+                Medications
+            </div>
+        </div>
+
+        <div class="nav-group">
+            <div class="nav-label">Analysis</div>
+            <div class="nav-item" onclick="setActiveNav(this)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+                Reports
+            </div>
+            <div class="nav-item" onclick="setActiveNav(this)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                Insights
+            </div>
+        </div>
+        
+        <div class="user-profile" onclick="toggleUserDropdown(event)">
+            <div class="avatar">NA</div>
+            <div class="user-info">
+                <span class="user-name">Nguyen Van A</span>
+                <span class="user-role">Patient • Premium</span>
+            </div>
+            
+            <!-- Settings Dropdown -->
+            <div class="dropdown-menu" id="userDropdown">
+                <div class="dropdown-item" onclick="openProfileModal(event)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                    Hồ sơ bệnh nhân
+                </div>
+                <div class="dropdown-item" onclick="event.stopPropagation()">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+                    Cài đặt giao diện
+                </div>
+                <div class="dropdown-item" onclick="event.stopPropagation()">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                    Cài đặt quyền riêng tư
+                </div>
+                <div class="dropdown-divider"></div>
+                <div class="dropdown-item text-danger" onclick="logout(event)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                    Đăng xuất
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <!-- Topbar -->
+        <header class="topbar">
+            <div>
+                <h1 class="page-title">Dashboard</h1>
+                <div class="page-subtitle">
+                    <span class="sync-dot"></span> Synced 2 mins ago • Monday, 30 March 2026
+                </div>
+            </div>
+            <div class="actions">
+                <button class="btn btn-outline" onclick="exportReport()" id="exportBtn">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    Export Report
+                </button>
+                <button class="btn btn-primary" onclick="openModal()">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                    Add Reading
+                </button>
+            </div>
+        </header>
+
+        <!-- KPIs -->
+        <div class="kpi-grid">
+            <div class="kpi-card hr">
+                <div class="kpi-header">
+                    <span class="kpi-title">Heart Rate</span>
+                    <div class="kpi-icon-wrapper">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.42 4.58a5.4 5.4 0 0 0-7.65 0l-.77.78-.77-.78a5.4 5.4 0 0 0-7.65 0C1.46 6.7 1.33 10.28 4 13l8 8 8-8c2.67-2.72 2.54-6.3.42-8.42z"/></svg>
+                    </div>
+                </div>
+                <div class="kpi-value-container">
+                    <span class="kpi-value" id="kpi-hr">72</span>
+                    <span class="kpi-unit">bpm</span>
+                </div>
+                <div class="kpi-status good">
+                    <svg class="trend-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+                    Normal • Resting
+                </div>
+            </div>
+
+            <div class="kpi-card bp">
+                <div class="kpi-header">
+                    <span class="kpi-title">Blood Pressure</span>
+                    <div class="kpi-icon-wrapper">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                    </div>
+                </div>
+                <div class="kpi-value-container">
+                    <span class="kpi-value" id="kpi-bp">118<span style="font-size: 24px; color: var(--text-tertiary)">/76</span></span>
+                    <span class="kpi-unit">mmHg</span>
+                </div>
+                <div class="kpi-status good">
+                    <svg class="trend-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                    Optimal
+                </div>
+            </div>
+
+            <div class="kpi-card sp">
+                <div class="kpi-header">
+                    <span class="kpi-title">Blood Oxygen</span>
+                    <div class="kpi-icon-wrapper">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+                    </div>
+                </div>
+                <div class="kpi-value-container">
+                    <span class="kpi-value" id="kpi-spo2">98</span>
+                    <span class="kpi-unit">%</span>
+                </div>
+                <div class="kpi-status good">
+                    <svg class="trend-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+                    Healthy
+                </div>
+            </div>
+
+            <div class="kpi-card temp">
+                <div class="kpi-header">
+                    <span class="kpi-title">Body Temp</span>
+                    <div class="kpi-icon-wrapper">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/></svg>
+                    </div>
+                </div>
+                <div class="kpi-value-container">
+                    <span class="kpi-value" id="kpi-temp">37.1</span>
+                    <span class="kpi-unit">°C</span>
+                </div>
+                <div class="kpi-status warn">
+                    <svg class="trend-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/></svg>
+                    Slightly Elevated
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts & Main Info Grid -->
+        <div class="dashboard-grid">
+            <!-- Vitals Trend Chart -->
+            <div class="panel">
+                <div class="panel-header">
+                    <div>
+                        <h3 class="panel-title">Vitals Trend</h3>
+                        <p class="panel-subtitle">Heart rate & SpO2 over the last 12 hours</p>
+                    </div>
+                    <select style="padding: 6px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); font-family: inherit; font-size: 13px; outline: none; cursor: pointer;">
+                        <option>Today</option>
+                        <option>Last 7 days</option>
+                    </select>
+                </div>
+                <div style="height: 300px; width: 100%;">
+                    <canvas id="mainChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Medications -->
+            <div class="panel">
+                <div class="panel-header">
+                    <div>
+                        <h3 class="panel-title">Medications</h3>
+                        <p class="panel-subtitle" id="med-progress">2 of 4 taken today</p>
+                    </div>
+                </div>
+                <div class="med-list">
+                    <div class="med-item done" onclick="toggleMed(this)">
+                        <div class="med-info">
+                            <div class="checkbox">
+                                <svg class="check-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                            </div>
+                            <div class="med-details">
+                                <span class="med-name">Vitamin D3</span>
+                                <span class="med-dosage">1000 IU • 1 pill</span>
+                            </div>
+                        </div>
+                        <span class="med-time">07:00</span>
+                    </div>
+                    
+                    <div class="med-item done" onclick="toggleMed(this)">
+                        <div class="med-info">
+                            <div class="checkbox">
+                                <svg class="check-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                            </div>
+                            <div class="med-details">
+                                <span class="med-name">Omega-3</span>
+                                <span class="med-dosage">500 mg • 1 capsule</span>
+                            </div>
+                        </div>
+                        <span class="med-time">07:00</span>
+                    </div>
+
+                    <div class="med-item" onclick="toggleMed(this)">
+                        <div class="med-info">
+                            <div class="checkbox">
+                                <svg class="check-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                            </div>
+                            <div class="med-details">
+                                <span class="med-name">Metformin</span>
+                                <span class="med-dosage">500 mg • 1 tablet</span>
+                            </div>
+                        </div>
+                        <span class="med-time" style="background: var(--warning-light); color: var(--warning)">08:00</span>
+                    </div>
+
+                    <div class="med-item" onclick="toggleMed(this)">
+                        <div class="med-info">
+                            <div class="checkbox">
+                                <svg class="check-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                            </div>
+                            <div class="med-details">
+                                <span class="med-name">Lisinopril</span>
+                                <span class="med-dosage">10 mg • 1 tablet</span>
+                            </div>
+                        </div>
+                        <span class="med-time">21:00</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bottom Grid -->
+        <div class="dashboard-grid">
+            <!-- Table -->
+            <div class="panel">
+                <div class="panel-header">
+                    <div>
+                        <h3 class="panel-title">Recent Readings Log</h3>
+                        <p class="panel-subtitle">History of your vitals</p>
+                    </div>
+                </div>
+                <div class="table-container">
+                    <table id="vitalsTable">
+                        <thead>
+                            <tr>
+                                <th>Time</th>
+                                <th>Heart Rate</th>
+                                <th>Blood Press.</th>
+                                <th>SpO2</th>
+                                <th>Temp</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>09:00 Today</td>
+                                <td>72 bpm</td>
+                                <td>118/76</td>
+                                <td>98%</td>
+                                <td>37.1°C</td>
+                                <td><span class="badge normal">Normal</span></td>
+                            </tr>
+                            <tr>
+                                <td>07:30 Today</td>
+                                <td>68 bpm</td>
+                                <td>115/74</td>
+                                <td>98%</td>
+                                <td>36.8°C</td>
+                                <td><span class="badge normal">Normal</span></td>
+                            </tr>
+                            <tr>
+                                <td>00:30 Today</td>
+                                <td>58 bpm</td>
+                                <td>110/70</td>
+                                <td>97%</td>
+                                <td>36.5°C</td>
+                                <td><span class="badge normal">Normal</span></td>
+                            </tr>
+                            <tr>
+                                <td>20:00 Yest</td>
+                                <td style="color: var(--danger); font-weight: 700;">88 bpm</td>
+                                <td>128/84</td>
+                                <td>96%</td>
+                                <td>37.4°C</td>
+                                <td><span class="badge alert">Alert</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Alerts -->
+            <div class="panel">
+                <div class="panel-header">
+                    <div>
+                        <h3 class="panel-title">Recent Alerts</h3>
+                        <p class="panel-subtitle">System notifications</p>
+                    </div>
+                </div>
+                <div class="alerts-list">
+                    <div class="alert-item high">
+                        <div class="alert-icon">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                        </div>
+                        <div class="alert-content">
+                            <span class="alert-msg">High heart rate detected (88 bpm)</span>
+                            <span class="alert-time">Yesterday, 20:05</span>
+                        </div>
+                    </div>
+                    <div class="alert-item medium">
+                        <div class="alert-icon">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                        </div>
+                        <div class="alert-content">
+                            <span class="alert-msg">Body temp slightly elevated</span>
+                            <span class="alert-time">Yesterday, 19:50</span>
+                        </div>
+                    </div>
+                    <div class="alert-item low">
+                        <div class="alert-icon">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+                        </div>
+                        <div class="alert-content">
+                            <span class="alert-msg">All vitals returned to normal</span>
+                            <span class="alert-time">Today, 06:00</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Modal -->
+    <div class="modal-overlay" id="addModalOverlay">
+        <div class="modal">
+            <div class="modal-header">
+                <h2 class="modal-title">Add New Reading</h2>
+                <button class="close-btn" onclick="closeModal()">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </div>
+            <form id="readingForm" onsubmit="handleFormSubmit(event)">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Heart Rate (bpm)</label>
+                        <input type="number" id="input-hr" class="form-input" placeholder="e.g. 72" required min="30" max="200">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">SpO2 (%)</label>
+                        <input type="number" id="input-spo2" class="form-input" placeholder="e.g. 98" required min="50" max="100">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Blood Pressure</label>
+                        <input type="text" id="input-bp" class="form-input" placeholder="e.g. 120/80" required pattern="\d{2,3}\/\d{2,3}">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Temperature (°C)</label>
+                        <input type="number" id="input-temp" class="form-input" placeholder="e.g. 36.5" required step="0.1" min="30" max="45">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline" onclick="closeModal()">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Reading</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Profile Modal -->
+    <div class="modal-overlay" id="profileModalOverlay">
+        <div class="modal">
+            <div class="modal-header">
+                <h2 class="modal-title">Hồ sơ bệnh nhân</h2>
+                <button class="close-btn" onclick="closeProfileModal()">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </div>
+            <form id="profileForm" onsubmit="handleProfileSubmit(event)">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Họ tên bệnh nhân</label>
+                        <input type="text" id="prof-name" class="form-input" value="Nguyen Van A" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Tên đăng nhập</label>
+                        <input type="text" id="prof-username" class="form-input" value="nguyen_vana" disabled style="background: var(--bg-body); cursor: not-allowed;">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Số điện thoại</label>
+                        <input type="tel" id="prof-phone" class="form-input" value="0901234567" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Email</label>
+                        <input type="email" id="prof-email" class="form-input" value="nguyenvana@email.com">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">SĐT người thân 1</label>
+                        <input type="tel" id="prof-rel1" class="form-input" placeholder="Nhập số điện thoại">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">SĐT người thân 2</label>
+                        <input type="tel" id="prof-rel2" class="form-input" placeholder="Nhập số điện thoại (tùy chọn)">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline" onclick="closeProfileModal()">Hủy</button>
+                    <button type="submit" class="btn btn-primary">Lưu thay đổi</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script>
+        // Data for Chart
+        let labels = ['00:00','02:00','04:00','06:00','08:00','10:00','12:00','14:00','16:00','18:00','20:00','Now'];
+        let hrData = [58, 56, 60, 61, 64, 70, 72, 75, 80, 73, 88, 72];
+        let spo2Data = [97, 98, 98, 98, 98, 97, 97, 97, 96, 97, 96, 98];
+
+        // Init Chart
+        const ctx = document.getElementById('mainChart').getContext('2d');
+        
+        // Create Gradient for Heart Rate
+        const hrGradient = ctx.createLinearGradient(0, 0, 0, 400);
+        hrGradient.addColorStop(0, 'rgba(239, 68, 68, 0.4)');
+        hrGradient.addColorStop(1, 'rgba(239, 68, 68, 0.0)');
+
+        // Create Gradient for SpO2
+        const spGradient = ctx.createLinearGradient(0, 0, 0, 400);
+        spGradient.addColorStop(0, 'rgba(16, 185, 129, 0.4)');
+        spGradient.addColorStop(1, 'rgba(16, 185, 129, 0.0)');
+
+        Chart.defaults.font.family = "'Outfit', sans-serif";
+        Chart.defaults.color = '#9CA3AF';
+
+        const myChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [
+                    { 
+                        label: 'Heart Rate (bpm)', 
+                        data: hrData, 
+                        borderColor: '#EF4444', 
+                        backgroundColor: hrGradient,
+                        borderWidth: 3, 
+                        pointBackgroundColor: '#FFFFFF',
+                        pointBorderColor: '#EF4444',
+                        pointBorderWidth: 2,
+                        pointRadius: 4,
+                        pointHoverRadius: 6,
+                        tension: 0.4, 
+                        fill: true, 
+                        yAxisID: 'y' 
+                    },
+                    { 
+                        label: 'SpO2 (%)', 
+                        data: spo2Data, 
+                        borderColor: '#10B981', 
+                        backgroundColor: spGradient,
+                        borderWidth: 3, 
+                        pointBackgroundColor: '#FFFFFF',
+                        pointBorderColor: '#10B981',
+                        pointBorderWidth: 2,
+                        pointRadius: 4,
+                        pointHoverRadius: 6,
+                        tension: 0.4, 
+                        fill: true, 
+                        yAxisID: 'y2' 
+                    }
+                ]
+            },
+            options: {
+                responsive: true, 
+                maintainAspectRatio: false,
+                interaction: { mode: 'index', intersect: false },
+                plugins: { 
+                    legend: { display: true, position: 'top', align: 'end', labels: { usePointStyle: true, boxWidth: 8, font: { weight: 500 } } },
+                    tooltip: {
+                        backgroundColor: 'rgba(17, 24, 39, 0.9)',
+                        titleFont: { size: 13, family: "'Outfit', sans-serif" },
+                        bodyFont: { size: 14, family: "'Outfit', sans-serif" },
+                        padding: 12,
+                        cornerRadius: 8,
+                        displayColors: true
+                    }
+                },
+                scales: {
+                    x: { grid: { display: false, drawBorder: false } },
+                    y: { 
+                        position: 'left', 
+                        grid: { color: 'rgba(229, 231, 235, 0.5)', drawBorder: false }, 
+                        min: 50, max: 110,
+                        title: { display: true, text: 'Heart Rate', color: '#EF4444', font: { size: 12 } }
+                    },
+                    y2: { 
+                        position: 'right', 
+                        grid: { display: false }, 
+                        min: 90, max: 100,
+                        title: { display: true, text: 'SpO2 %', color: '#10B981', font: { size: 12 } }
+                    }
+                }
+            }
+        });
+
+        // Interactivity functions
+        function setActiveNav(element) {
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            element.classList.add('active');
+        }
+
+        function toggleMed(element) {
+            element.classList.toggle('done');
+            updateMedProgress();
+        }
+
+        function updateMedProgress() {
+            const total = document.querySelectorAll('.med-item').length;
+            const done = document.querySelectorAll('.med-item.done').length;
+            document.getElementById('med-progress').innerText = `${done} of ${total} taken today`;
+            
+            if(done === total) {
+                showToast('Awesome!', 'All medications taken for today.', 'success');
+            }
+        }
+
+        function exportReport() {
+            const btn = document.getElementById('exportBtn');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = `<svg class="animate-spin" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg> Exporting...`;
+            btn.style.opacity = '0.7';
+            btn.disabled = true;
+            
+            // Add simple inline style for spin if needed
+            if(!document.getElementById('spin-style')) {
+                const style = document.createElement('style');
+                style.id = 'spin-style';
+                style.innerHTML = `@keyframes spin { 100% { transform: rotate(360deg); } } .animate-spin { animation: spin 1s linear infinite; }`;
+                document.head.appendChild(style);
+            }
+
+            setTimeout(() => {
+                btn.innerHTML = originalText;
+                btn.style.opacity = '1';
+                btn.disabled = false;
+                showToast('Report Exported', 'Your health report has been downloaded successfully.', 'success');
+            }, 1500);
+        }
+
+        // Modal Logic
+        const modalOverlay = document.getElementById('addModalOverlay');
+        
+        function openModal() {
+            modalOverlay.classList.add('active');
+            // Populate current time logic could go here
+        }
+        
+        function closeModal() {
+            modalOverlay.classList.remove('active');
+            document.getElementById('readingForm').reset();
+        }
+
+        function handleFormSubmit(e) {
+            e.preventDefault();
+            
+            const hr = document.getElementById('input-hr').value;
+            const bp = document.getElementById('input-bp').value;
+            const spo2 = document.getElementById('input-spo2').value;
+            const temp = document.getElementById('input-temp').value;
+
+            // Update KPIs with animation
+            animateValue('kpi-hr', hr);
+            document.getElementById('kpi-bp').innerHTML = `${bp.split('/')[0]}<span style="font-size: 24px; color: var(--text-tertiary)">/${bp.split('/')[1]}</span>`;
+            animateValue('kpi-spo2', spo2);
+            animateValue('kpi-temp', temp, true);
+
+            // Update Table
+            const tbody = document.querySelector('#vitalsTable tbody');
+            const newRow = document.createElement('tr');
+            
+            let statusBadge = '<span class="badge normal">Normal</span>';
+            if (hr > 85 || hr < 50 || spo2 < 95 || temp > 37.2) {
+                statusBadge = '<span class="badge alert">Alert</span>';
+            }
+
+            const now = new Date();
+            const timeStr = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')} Just now`;
+
+            newRow.innerHTML = `
+                <td>${timeStr}</td>
+                <td style="${hr > 100 || hr < 50 ? 'color: var(--danger); font-weight: 700;' : ''}">${hr} bpm</td>
+                <td>${bp}</td>
+                <td>${spo2}%</td>
+                <td>${temp}°C</td>
+                <td>${statusBadge}</td>
+            `;
+            
+            // Insert at top with animation
+            newRow.style.opacity = '0';
+            newRow.style.transform = 'translateY(-10px)';
+            tbody.insertBefore(newRow, tbody.firstChild);
+            
+            // Trigger reflow
+            void newRow.offsetWidth;
+            
+            newRow.style.transition = 'all 0.5s ease';
+            newRow.style.opacity = '1';
+            newRow.style.transform = 'translateY(0)';
+
+            // Remove last row if table is too long
+            if(tbody.children.length > 5) {
+                tbody.removeChild(tbody.lastChild);
+            }
+
+            // Update Chart
+            labels.push(timeStr.split(' ')[0]);
+            labels.shift();
+            hrData.push(parseInt(hr));
+            hrData.shift();
+            spo2Data.push(parseInt(spo2));
+            spo2Data.shift();
+            myChart.update();
+
+            closeModal();
+            showToast('Reading Saved', 'Your vitals have been successfully recorded.', 'success');
+        }
+
+        // Helper: Animate number change
+        function animateValue(id, endValue, isFloat = false) {
+            const obj = document.getElementById(id);
+            const startValue = parseFloat(obj.innerText) || 0;
+            const duration = 1000;
+            let startTimestamp = null;
+            const step = (timestamp) => {
+                if (!startTimestamp) startTimestamp = timestamp;
+                const progress = Math.min((timestamp - startTimestamp) / duration, 1);
+                // easeOutQuart
+                const ease = 1 - Math.pow(1 - progress, 4);
+                const current = startValue + ease * (endValue - startValue);
+                obj.innerText = isFloat ? current.toFixed(1) : Math.floor(current);
+                if (progress < 1) {
+                    window.requestAnimationFrame(step);
+                } else {
+                    obj.innerText = endValue;
+                }
+            };
+            window.requestAnimationFrame(step);
+        }
+
+        // Toast Logic
+        function showToast(title, message, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            
+            let iconSvg = '';
+            if(type === 'success') {
+                iconSvg = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
+            } else {
+                toast.style.borderLeftColor = 'var(--danger)';
+                toast.querySelector('.toast-icon').style.background = 'var(--danger-light)';
+                toast.querySelector('.toast-icon').style.color = 'var(--danger)';
+            }
+
+            toast.innerHTML = `
+                <div class="toast-icon">${iconSvg}</div>
+                <div class="toast-content">
+                    <div class="toast-title">${title}</div>
+                    <div class="toast-desc">${message}</div>
+                </div>
+            `;
+            
+            container.appendChild(toast);
+            
+            // Trigger animation
+            setTimeout(() => toast.classList.add('show'), 10);
+            
+            // Remove after 3.5s
+            setTimeout(() => {
+                toast.classList.remove('show');
+                setTimeout(() => container.removeChild(toast), 400);
+            }, 3500);
+        }
+
+        // Dropdown Logic
+        function toggleUserDropdown(e) {
+            e.stopPropagation();
+            document.getElementById('userDropdown').classList.toggle('active');
+        }
+
+        document.addEventListener('click', function(e) {
+            const dropdown = document.getElementById('userDropdown');
+            if (dropdown && dropdown.classList.contains('active') && !e.target.closest('.user-profile')) {
+                dropdown.classList.remove('active');
+            }
+        });
+
+        // Profile Modal Logic
+        const profileModalOverlay = document.getElementById('profileModalOverlay');
+        
+        function openProfileModal(e) {
+            e.stopPropagation();
+            document.getElementById('userDropdown').classList.remove('active');
+            profileModalOverlay.classList.add('active');
+        }
+        
+        function closeProfileModal() {
+            profileModalOverlay.classList.remove('active');
+        }
+
+        function handleProfileSubmit(e) {
+            e.preventDefault();
+            const newName = document.getElementById('prof-name').value;
+            // Update name in UI if needed
+            document.querySelector('.user-name').innerText = newName;
+            
+            closeProfileModal();
+            showToast('Thành công', 'Hồ sơ bệnh nhân đã được cập nhật.', 'success');
+        }
+
+        function logout(e) {
+            e.stopPropagation();
+            document.getElementById('userDropdown').classList.remove('active');
+            showToast('Đăng xuất', 'Đang chuyển hướng về trang đăng nhập...', 'success');
+            setTimeout(() => {
+                window.location.href = 'login.html';
+            }, 800);
+        }
+
+        // Close modal on escape key
+        document.addEventListener('keydown', function(event) {
+            if (event.key === "Escape") {
+                if (modalOverlay.classList.contains('active')) closeModal();
+                if (profileModalOverlay && profileModalOverlay.classList.contains('active')) closeProfileModal();
+            }
+        });
+
+        // Initialize progress
+        updateMedProgress();
+    </script>
+</body>
+</html>
